@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTB Quest Translator · i18n + instructions</title>
+    <!-- JSZip & FileSaver -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        /* ----- modern dark theme, fully responsive ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #0b0e14;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+            color: #edf2fb;
+        }
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            background: #151e2a;
+            border-radius: 32px;
+            padding: 2rem 2.5rem;
+            box-shadow: 0 25px 40px -12px #00000080;
+            border: 1px solid #2e3f4e;
+        }
+
+        /* ----- language selector row (TOP) ----- */
+        .lang-top-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid #314c5e;
+        }
+        .lang-btn {
+            background: #1f3240;
+            border: none;
+            color: #d4eaff;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.1s;
+            border: 1px solid transparent;
+        }
+        .lang-btn.active {
+            background: #2b6c4b;
+            color: white;
+            border-color: #7ad0a0;
+        }
+        .lang-btn:hover {
+            background: #2c4a5e;
+        }
+
+        h1 {
+            font-weight: 600;
+            font-size: 2.1rem;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0.3rem;
+        }
+        h1 span {
+            background: #2f6f4a;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.85rem;
+            border-radius: 40px;
+            font-weight: 500;
+            color: white;
+        }
+        .subhead {
+            color: #aac7db;
+            margin-bottom: 1.8rem;
+            border-left: 5px solid #47a36f;
+            padding-left: 1.2rem;
+            font-size: 0.98rem;
+        }
+
+        /* ----- INSTRUCTION CARD (collapsible feel) ----- */
+        .instruction-card {
+            background: #1c2a36;
+            border-radius: 20px;
+            padding: 1.6rem 2rem;
+            margin-bottom: 1.8rem;
+            border: 1px solid #3c6372;
+        }
+        .instruction-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0.8rem;
+            color: #c7e6d4;
+        }
+        .instruction-step {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.98rem;
+            align-items: baseline;
+        }
+        .step-num {
+            background: #306b4a;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        /* ----- folder card ----- */
+        .folder-card {
+            background: #1f2b36;
+            border-radius: 20px;
+            padding: 1.8rem;
+            border: 1px dashed #62778b;
+            transition: 0.2s;
+            margin-bottom: 2rem;
+        }
+        .folder-card:hover {
+            border-color: #74c79a;
+            background: #1e2f3c;
+        }
+        .folder-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            gap: 12px;
+        }
+        .folder-icon {
+            font-size: 2.8rem;
+        }
+        .folder-hint {
+            background: #2b3e4c;
+            padding: 0.4rem 1.4rem;
+            border-radius: 50px;
+            color: #d6ecff;
+            font-weight: 500;
+        }
+        #folderInput {
+            display: none;
+        }
+        .file-preview {
+            background: #101b23;
+            padding: 1rem 1.2rem;
+            border-radius: 14px;
+            margin-top: 1.2rem;
+            max-height: 160px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            color: #c9ddee;
+            border: 1px solid #2d4a5a;
+        }
+
+        /* --- settings panel – many toggles --- */
+        .settings-panel {
+            background: #17212a;
+            border-radius: 20px;
+            padding: 1.6rem 2rem;
+            margin: 1.8rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2.2rem;
+            border: 1px solid #30485a;
+        }
+        .setting-group {
+            min-width: 190px;
+        }
+        .setting-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #8eb3cc;
+            margin-bottom: 0.9rem;
+            font-weight: 600;
+            border-bottom: 1px solid #3e5a68;
+            padding-bottom: 5px;
+        }
+        .setting-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+        .setting-item input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: #3fad70;
+            border-radius: 4px;
+        }
+        .setting-item select, .setting-item input[type="number"], .setting-item input[type="text"] {
+            background: #0e1a22;
+            border: 1px solid #3f6072;
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .small-note {
+            font-size: 0.75rem;
+            color: #93b7c9;
+            margin-left: 24px;
+        }
+
+        /* --- main button & progress --- */
+        .action-btn {
+            background: #257a4b;
+            border: none;
+            border-bottom: 4px solid #15522e;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            padding: 1rem 2rem;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.1s ease;
+            margin: 1.2rem 0 0.5rem;
+            letter-spacing: 1px;
+        }
+        .action-btn:hover:not(:disabled) {
+            background: #319b5c;
+            border-bottom-width: 6px;
+        }
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .progress-area {
+            background: #1b2732;
+            border-radius: 18px;
+            padding: 1.3rem 1.8rem;
+            margin-top: 1.2rem;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.3rem;
+        }
+        .progress-bar-bg {
+            background: #2b3c4a;
+            height: 12px;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #38c477;
+            width: 0%;
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.2s;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            color: #b9d5e5;
+            font-size: 0.9rem;
+        }
+
+        /* --- live log --- */
+        .log-window {
+            background: #0c1219;
+            border-radius: 16px;
+            padding: 1.2rem 1.5rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            margin-top: 1.8rem;
+            max-height: 210px;
+            overflow-y: auto;
+            color: #bde5c0;
+            border: 1px solid #1f4a3a;
+            line-height: 1.5;
+        }
+
+        .footer-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            color: #658098;
+            font-size: 0.78rem;
+        }
+        a {
+            color: #85d9b2;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ===== TOP LANGUAGE SWITCHER (English, Русский, Español) ===== -->
+        <div class="lang-top-bar">
+            <span style="color:#b0d0e5;">🌐</span>
+            <button id="lang-en" class="lang-btn active">🇬🇧 English</button>
+            <button id="lang-ru" class="lang-btn">🇷🇺 Русский</button>
+            <button id="lang-es" class="lang-btn">🇪🇸 Español</button>
+        </div>
+
+        <!-- ===== MAIN TITLE (dynamic via i18n) ===== -->
+        <h1>
+            <span id="title-main-icon">🧩</span> 
+            <span id="title-text">FTB Quest Translator</span>
+            <span id="title-badge" style="background: #2f6f4a;">standalone</span>
+        </h1>
+        <div id="subhead-text" class="subhead">
+            ⚡ client‑side · no server · full settings · Google Translate API
+        </div>
+
+        <!-- ===== INSTRUCTION SECTION – FULLY TRANSLATED ===== -->
+        <div class="instruction-card" id="instruction-card">
+            <div class="instruction-title">
+                <span>📘</span> <span id="instruction-title">How to use – step by step</span>
+            </div>
+            <div id="instruction-steps-container">
+                <!-- steps will be filled by JS according to language -->
+            </div>
+        </div>
+
+        <!-- ===== FOLDER PICKER ===== -->
+        <div class="folder-card">
+            <label for="folderInput" class="folder-label">
+                <span class="folder-icon">📂</span>
+                <span style="font-weight: 600; font-size: 1.3rem;" id="folder-main-text">Select quest folder</span>
+                <span class="folder-hint" id="folder-hint-text">contains .snbt files (chapters structure)</span>
+            </label>
+            <input type="file" id="folderInput" webkitdirectory directory multiple>
+            <div id="fileList" class="file-preview">
+                📁 no folder selected
+            </div>
+        </div>
+
+        <!-- ========== SETTINGS PANEL ========= -->
+        <div class="settings-panel">
+            <!-- column 1: language + concurrency -->
+            <div class="setting-group">
+                <div class="setting-title" id="settings-target-lang">🌐 TARGET LANGUAGE</div>
+                <div class="setting-item">
+                    <select id="targetLang" style="width: 140px;">
+                        <option value="ru">🇷🇺 Russian (ru)</option>
+                        <option value="uk">🇺🇦 Ukrainian (uk)</option>
+                        <option value="de">🇩🇪 German (de)</option>
+                        <option value="fr">🇫🇷 French (fr)</option>
+                        <option value="es">🇪🇸 Spanish (es)</option>
+                        <option value="it">🇮🇹 Italian (it)</option>
+                        <option value="pl">🇵🇱 Polish (pl)</option>
+                        <option value="zh-CN">🇨🇳 Chinese (zh-CN)</option>
+                        <option value="ja">🇯🇵 Japanese (ja)</option>
+                        <option value="ko">🇰🇷 Korean (ko)</option>
+                    </select>
+                </div>
+                <div class="setting-title" style="margin-top: 1.2rem;" id="settings-trans-rules">⚙️ TRANSLATION RULES</div>
+                <div class="setting-item">
+                    <input type="checkbox" id="skipCyrillic" checked>
+                    <label for="skipCyrillic" id="label-skipCyrillic">Skip already translated (Cyrillic)</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="skipTechnicalIds" checked>
+                    <label for="skipTechnicalIds" id="label-skipTechIds">Skip technical IDs (colons, slashes)</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="skipBraces" checked>
+                    <label for="skipBraces" id="label-skipBraces">Skip strings with { }</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="preserveFormatCodes" checked>
+                    <label for="preserveFormatCodes" id="label-preserveCodes">Preserve &§ format codes</label>
+                </div>
+            </div>
+            <!-- column 2: field filters -->
+            <div class="setting-group">
+                <div class="setting-title" id="settings-fields">🧾 FIELDS TO TRANSLATE</div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldTitle" checked>
+                    <label for="fieldTitle" id="label-fieldTitle">Title</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldSubtitle" checked>
+                    <label for="fieldSubtitle" id="label-fieldSubtitle">Subtitle</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldDescription" checked>
+                    <label for="fieldDescription" id="label-fieldDescription">Description (string + array)</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldTaskTitle" checked>
+                    <label for="fieldTaskTitle" id="label-fieldTaskTitle">Task titles</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldDisplayName" checked>
+                    <label for="fieldDisplayName" id="label-fieldDisplayName">Display Name (if contains space)</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldLore" checked>
+                    <label for="fieldLore" id="label-fieldLore">Lore lines</label>
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="fieldHover" checked>
+                    <label for="fieldHover" id="label-fieldHover">Hover text</label>
+                </div>
+            </div>
+            <!-- column 3: advanced -->
+            <div class="setting-group">
+                <div class="setting-title" id="settings-performance">🚀 PERFORMANCE</div>
+                <div class="setting-item">
+                    <label for="concurrency" id="label-concurrency">Concurrent requests:</label>
+                    <input type="number" id="concurrency" min="1" max="16" value="5" style="width: 65px;">
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="enableCache" checked>
+                    <label for="enableCache" id="label-enableCache">Enable translation cache</label>
+                </div>
+                <div class="setting-title" style="margin-top: 1rem;" id="settings-output">📦 OUTPUT</div>
+                <div class="setting-item">
+                    <label for="zipPrefix" id="label-zipPrefix">Zip prefix:</label>
+                    <input type="text" id="zipPrefix" value="ftb-quests" style="width: 120px;">
+                </div>
+                <div class="setting-item">
+                    <input type="checkbox" id="preservePath" checked>
+                    <label for="preservePath" id="label-preservePath">Replace 'chapters' → 'chapters-translate'</label>
+                </div>
+                <div class="small-note">
+                    <span id="cache-label">cache size</span>: <span id="cacheSize">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- main action button -->
+        <button id="translateBtn" class="action-btn">
+            <span>🔁</span> <span id="btn-text">TRANSLATE AND DOWNLOAD ZIP</span>
+        </button>
+
+        <!-- progress & counters -->
+        <div class="progress-area">
+            <div class="progress-header">
+                <span id="progress-label">📈 PROGRESS</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <div class="stats">
+                <span id="fileCount">📄 files: 0</span>
+                <span id="segmentCount">💬 segments: 0</span>
+            </div>
+        </div>
+
+        <!-- live logging console -->
+        <div id="logPanel" class="log-window">
+            ⚡ ready – select a folder with .snbt quest files.<br>
+        </div>
+        <div class="footer-meta">
+            <span id="footer-note">🧪 All processing happens in your browser. No data leaves your computer except translation requests.</span>
+            <span><a href="#" id="clearLog">clear log</a></span>
+        </div>
+    </div>
+
+    <script>
+        // **********************************************************
+        //   FTB QUEST TRANSLATOR – WITH UI LANGUAGE SWITCHER
+        //   ENGLISH / РУССКИЙ / ESPAÑOL + INSTRUCTIONS
+        //   FULLY STANDALONE, NO DEPENDENCIES ON EXTERNAL CODE
+        // **********************************************************
+        (function(){
+            "use strict";
+
+            // ---------- i18n TRANSLATIONS -------------
+            const translations = {
+                en: {
+                    title: "FTB Quest Translator",
+                    badge: "standalone",
+                    subhead: "⚡ client‑side · no server · full settings · Google Translate API",
+                    instructionTitle: "📘 How to use – step by step",
+                    steps: [
+                        "1. Locate your FTB quest folder (usually inside 'config/ftbquests/quests/chapters').",
+                        "2. Click 'Select quest folder' and choose the 'chapters' folder (or any folder with .snbt files).",
+                        "3. Adjust the settings on the right – you can choose which fields to translate, skip technical IDs, etc.",
+                        "4. Select the target language for the translation (the language you want your quests to become).",
+                        "5. Press 'TRANSLATE AND DOWNLOAD ZIP'. The tool will process all .snbt files.",
+                        "6. After completion, a ZIP file will be downloaded. Extract it and replace your original 'chapters' folder with the new 'chapters-translate' folder."
+                    ],
+                    folderMain: "Select quest folder",
+                    folderHint: "contains .snbt files (chapters structure)",
+                    noFolder: "📁 no folder selected",
+                    settingsTargetLang: "🌐 TARGET LANGUAGE",
+                    settingsTransRules: "⚙️ TRANSLATION RULES",
+                    labelSkipCyrillic: "Skip already translated (Cyrillic)",
+                    labelSkipTechIds: "Skip technical IDs (colons, slashes)",
+                    labelSkipBraces: "Skip strings with { }",
+                    labelPreserveCodes: "Preserve &§ format codes",
+                    settingsFields: "🧾 FIELDS TO TRANSLATE",
+                    labelFieldTitle: "Title",
+                    labelFieldSubtitle: "Subtitle",
+                    labelFieldDescription: "Description (string + array)",
+                    labelFieldTaskTitle: "Task titles",
+                    labelFieldDisplayName: "Display Name (if contains space)",
+                    labelFieldLore: "Lore lines",
+                    labelFieldHover: "Hover text",
+                    settingsPerformance: "🚀 PERFORMANCE",
+                    labelConcurrency: "Concurrent requests:",
+                    labelEnableCache: "Enable translation cache",
+                    settingsOutput: "📦 OUTPUT",
+                    labelZipPrefix: "Zip prefix:",
+                    labelPreservePath: "Replace 'chapters' → 'chapters-translate'",
+                    cacheLabel: "cache size",
+                    btnText: "TRANSLATE AND DOWNLOAD ZIP",
+                    progressLabel: "📈 PROGRESS",
+                    footerNote: "🧪 All processing happens in your browser. No data leaves your computer except translation requests.",
+                    clearLog: "clear log",
+                    logReady: "⚡ ready – select a folder with .snbt quest files.",
+                    fileCount: "📄 files: 0",
+                    segmentCount: "💬 segments: 0",
+                },
+                ru: {
+                    title: "FTB Quest Translator",
+                    badge: "автономный",
+                    subhead: "⚡ на стороне клиента · без сервера · гибкие настройки · Google Translate API",
+                    instructionTitle: "📘 Как использовать – по шагам",
+                    steps: [
+                        "1. Найдите папку с квестами FTB (обычно 'config/ftbquests/quests/chapters').",
+                        "2. Нажмите 'Выбрать папку с квестами' и укажите папку 'chapters' (или любую папку с .snbt файлами).",
+                        "3. Настройте параметры справа – выберите, какие поля переводить, пропускать технические ID и т.д.",
+                        "4. Выберите язык перевода (на который нужно перевести квесты).",
+                        "5. Нажмите 'ПЕРЕВЕСТИ И СКАЧАТЬ ZIP'. Инструмент обработает все .snbt файлы.",
+                        "6. После завершения будет загружен ZIP-архив. Распакуйте его и замените исходную папку 'chapters' на новую 'chapters-translate'."
+                    ],
+                    folderMain: "Выбрать папку с квестами",
+                    folderHint: "содержит .snbt файлы (структура chapters)",
+                    noFolder: "📁 папка не выбрана",
+                    settingsTargetLang: "🌐 ЯЗЫК ПЕРЕВОДА",
+                    settingsTransRules: "⚙️ ПРАВИЛА ПЕРЕВОДА",
+                    labelSkipCyrillic: "Пропускать уже переведённое (кириллица)",
+                    labelSkipTechIds: "Пропускать технические ID (двоеточия, слеши)",
+                    labelSkipBraces: "Пропускать строки с { }",
+                    labelPreserveCodes: "Сохранять коды форматирования &§",
+                    settingsFields: "🧾 ПОЛЯ ДЛЯ ПЕРЕВОДА",
+                    labelFieldTitle: "Заголовок",
+                    labelFieldSubtitle: "Подзаголовок",
+                    labelFieldDescription: "Описание (строка + массив)",
+                    labelFieldTaskTitle: "Названия задач",
+                    labelFieldDisplayName: "Отображаемое имя (если есть пробел)",
+                    labelFieldLore: "Строки Lore",
+                    labelFieldHover: "Текст при наведении",
+                    settingsPerformance: "🚀 ПРОИЗВОДИТЕЛЬНОСТЬ",
+                    labelConcurrency: "Одновременных запросов:",
+                    labelEnableCache: "Включить кэш переводов",
+                    settingsOutput: "📦 ВЫХОДНОЙ ФАЙЛ",
+                    labelZipPrefix: "Префикс ZIP:",
+                    labelPreservePath: "Заменить 'chapters' → 'chapters-translate'",
+                    cacheLabel: "размер кэша",
+                    btnText: "ПЕРЕВЕСТИ И СКАЧАТЬ ZIP",
+                    progressLabel: "📈 ПРОГРЕСС",
+                    footerNote: "🧪 Вся обработка в вашем браузере. Данные не покидают ваш компьютер, кроме запросов перевода.",
+                    clearLog: "очистить лог",
+                    logReady: "⚡ готов – выберите папку с .snbt файлами квестов.",
+                    fileCount: "📄 файлов: 0",
+                    segmentCount: "💬 сегментов: 0",
+                },
+                es: {
+                    title: "FTB Quest Translator",
+                    badge: "independiente",
+                    subhead: "⚡ del lado del cliente · sin servidor · ajustes completos · Google Translate API",
+                    instructionTitle: "📘 Cómo usar – paso a paso",
+                    steps: [
+                        "1. Localiza tu carpeta de misiones FTB (normalmente 'config/ftbquests/quests/chapters').",
+                        "2. Haz clic en 'Seleccionar carpeta de misiones' y elige la carpeta 'chapters' (o cualquier carpeta con archivos .snbt).",
+                        "3. Ajusta la configuración de la derecha: puedes elegir qué campos traducir, omitir ID técnicos, etc.",
+                        "4. Selecciona el idioma de destino (el idioma al que quieres traducir las misiones).",
+                        "5. Presiona 'TRADUCIR Y DESCARGAR ZIP'. La herramienta procesará todos los archivos .snbt.",
+                        "6. Al finalizar, se descargará un archivo ZIP. Extráelo y reemplaza tu carpeta original 'chapters' con la nueva carpeta 'chapters-translate'."
+                    ],
+                    folderMain: "Seleccionar carpeta de misiones",
+                    folderHint: "contiene archivos .snbt (estructura chapters)",
+                    noFolder: "📁 ninguna carpeta seleccionada",
+                    settingsTargetLang: "🌐 IDIOMA DE TRADUCCIÓN",
+                    settingsTransRules: "⚙️ REGLAS DE TRADUCCIÓN",
+                    labelSkipCyrillic: "Omitir ya traducido (cirílico)",
+                    labelSkipTechIds: "Omitir IDs técnicos (dos puntos, barras)",
+                    labelSkipBraces: "Omitir cadenas con { }",
+                    labelPreserveCodes: "Conservar códigos de formato &§",
+                    settingsFields: "🧾 CAMPOS A TRADUCIR",
+                    labelFieldTitle: "Título",
+                    labelFieldSubtitle: "Subtítulo",
+                    labelFieldDescription: "Descripción (texto + array)",
+                    labelFieldTaskTitle: "Títulos de tareas",
+                    labelFieldDisplayName: "Nombre mostrado (si contiene espacio)",
+                    labelFieldLore: "Líneas de Lore",
+                    labelFieldHover: "Texto al pasar el mouse",
+                    settingsPerformance: "🚀 RENDIMIENTO",
+                    labelConcurrency: "Solicitudes simultáneas:",
+                    labelEnableCache: "Activar caché de traducción",
+                    settingsOutput: "📦 ARCHIVO DE SALIDA",
+                    labelZipPrefix: "Prefijo ZIP:",
+                    labelPreservePath: "Reemplazar 'chapters' → 'chapters-translate'",
+                    cacheLabel: "tamaño de caché",
+                    btnText: "TRADUCIR Y DESCARGAR ZIP",
+                    progressLabel: "📈 PROGRESO",
+                    footerNote: "🧪 Todo el procesamiento ocurre en tu navegador. Los datos no salen de tu computadora excepto las solicitudes de traducción.",
+                    clearLog: "limpiar registro",
+                    logReady: "⚡ listo – selecciona una carpeta con archivos .snbt.",
+                    fileCount: "📄 archivos: 0",
+                    segmentCount: "💬 segmentos: 0",
+                }
+            };
+
+            // ---------- UI language state ----------
+            let currentLang = 'en'; // default
+
+            // ---------- DOM elements with i18n IDs ----------
+            // language buttons
+            const langEnBtn = document.getElementById('lang-en');
+            const langRuBtn = document.getElementById('lang-ru');
+            const langEsBtn = document.getElementById('lang-es');
+
+            // translatable elements
+            const titleText = document.getElementById('title-text');
+            const titleBadge = document.getElementById('title-badge');
+            const subheadText = document.getElementById('subhead-text');
+            const instructionTitle = document.getElementById('instruction-title');
+            const stepsContainer = document.getElementById('instruction-steps-container');
+            const folderMainText = document.getElementById('folder-main-text');
+            const folderHintText = document.getElementById('folder-hint-text');
+            const fileListDiv = document.getElementById('fileList'); // will set noFolder text later
+            const settingsTargetLangTitle = document.getElementById('settings-target-lang');
+            const settingsTransRules = document.getElementById('settings-trans-rules');
+            const labelSkipCyrillic = document.getElementById('label-skipCyrillic');
+            const labelSkipTechIds = document.getElementById('label-skipTechIds');
+            const labelSkipBraces = document.getElementById('label-skipBraces');
+            const labelPreserveCodes = document.getElementById('label-preserveCodes');
+            const settingsFields = document.getElementById('settings-fields');
+            const labelFieldTitle = document.getElementById('label-fieldTitle');
+            const labelFieldSubtitle = document.getElementById('label-fieldSubtitle');
+            const labelFieldDescription = document.getElementById('label-fieldDescription');
+            const labelFieldTaskTitle = document.getElementById('label-fieldTaskTitle');
+            const labelFieldDisplayName = document.getElementById('label-fieldDisplayName');
+            const labelFieldLore = document.getElementById('label-fieldLore');
+            const labelFieldHover = document.getElementById('label-fieldHover');
+            const settingsPerformance = document.getElementById('settings-performance');
+            const labelConcurrency = document.getElementById('label-concurrency');
+            const labelEnableCache = document.getElementById('label-enableCache');
+            const settingsOutput = document.getElementById('settings-output');
+            const labelZipPrefix = document.getElementById('label-zipPrefix');
+            const labelPreservePath = document.getElementById('label-preservePath');
+            const cacheLabel = document.getElementById('cache-label');
+            const btnText = document.getElementById('btn-text');
+            const progressLabel = document.getElementById('progress-label');
+            const footerNote = document.getElementById('footer-note');
+            const clearLogLink = document.getElementById('clearLog');
+            // log panel initial message is set later
+            const fileCountSpan = document.getElementById('fileCount');
+            const segmentCountSpan = document.getElementById('segmentCount');
+
+            // ---------- function to update UI based on currentLang ----------
+            function applyLanguage(lang) {
+                if (!translations[lang]) return;
+                const t = translations[lang];
+
+                // update active button
+                langEnBtn.classList.toggle('active', lang === 'en');
+                langRuBtn.classList.toggle('active', lang === 'ru');
+                langEsBtn.classList.toggle('active', lang === 'es');
+
+                // basic texts
+                titleText.textContent = t.title;
+                titleBadge.textContent = t.badge;
+                subheadText.textContent = t.subhead;
+                instructionTitle.innerHTML = `📘 <span>${t.instructionTitle.replace('📘', '')}</span>`;
+                // build instruction steps
+                let stepsHtml = '';
+                t.steps.forEach(step => {
+                    stepsHtml += `<div class="instruction-step"><span class="step-num">${step.charAt(0)}</span> <span>${step.substring(2)}</span></div>`;
+                });
+                stepsContainer.innerHTML = stepsHtml;
+
+                folderMainText.textContent = t.folderMain;
+                folderHintText.textContent = t.folderHint;
+                // fileList default text (if no folder selected)
+                if (selectedFiles.length === 0) {
+                    fileListDiv.innerHTML = t.noFolder;
+                }
+
+                // settings
+                settingsTargetLangTitle.textContent = t.settingsTargetLang;
+                settingsTransRules.textContent = t.settingsTransRules;
+                labelSkipCyrillic.textContent = t.labelSkipCyrillic;
+                labelSkipTechIds.textContent = t.labelSkipTechIds;
+                labelSkipBraces.textContent = t.labelSkipBraces;
+                labelPreserveCodes.textContent = t.labelPreserveCodes;
+                settingsFields.textContent = t.settingsFields;
+                labelFieldTitle.textContent = t.labelFieldTitle;
+                labelFieldSubtitle.textContent = t.labelFieldSubtitle;
+                labelFieldDescription.textContent = t.labelFieldDescription;
+                labelFieldTaskTitle.textContent = t.labelFieldTaskTitle;
+                labelFieldDisplayName.textContent = t.labelFieldDisplayName;
+                labelFieldLore.textContent = t.labelFieldLore;
+                labelFieldHover.textContent = t.labelFieldHover;
+                settingsPerformance.textContent = t.settingsPerformance;
+                labelConcurrency.textContent = t.labelConcurrency;
+                labelEnableCache.textContent = t.labelEnableCache;
+                settingsOutput.textContent = t.settingsOutput;
+                labelZipPrefix.textContent = t.labelZipPrefix;
+                labelPreservePath.textContent = t.labelPreservePath;
+                cacheLabel.textContent = t.cacheLabel;
+                btnText.textContent = t.btnText;
+                progressLabel.textContent = t.progressLabel;
+                footerNote.textContent = t.footerNote;
+                clearLogLink.textContent = t.clearLog;
+
+                // update counters with translated labels
+                fileCountSpan.textContent = `${t.fileCount.split(':')[0]}: ${selectedFiles.length}`;
+                segmentCountSpan.textContent = `${t.segmentCount.split(':')[0]}: ${translatedSegments} / ${totalSegments}`;
+
+                // log panel first line (if empty)
+                if (logPanel.children.length === 0 || logPanel.children[0].textContent.includes('ready')) {
+                    logPanel.innerHTML = `<div style="color:#c6ecd9;">> ${t.logReady}</div>`;
+                }
+
+                // also translate the target language dropdown? we keep original options (they remain in English codes but that's fine)
+            }
+
+            // ---------- attach language switchers ----------
+            langEnBtn.addEventListener('click', () => { currentLang = 'en'; applyLanguage('en'); logI18n('en'); });
+            langRuBtn.addEventListener('click', () => { currentLang = 'ru'; applyLanguage('ru'); logI18n('ru'); });
+            langEsBtn.addEventListener('click', () => { currentLang = 'es'; applyLanguage('es'); logI18n('es'); });
+
+            function logI18n(lang) {
+                // just small log to show language changed
+                const msg = { en: "🌐 UI language: English", ru: "🌐 Язык интерфейса: Русский", es: "🌐 Idioma de interfaz: Español" };
+                log(msg[lang], false);
+            }
+
+            // ----- all existing functional code (translation, file handling, etc.) -----
+            // We need to merge the existing logic but keep it independent.
+            // The following variables/functions from original: selectedFiles, translationCache, totalSegments, translatedSegments,
+            // isProcessing, log(), translateText(), shouldSkipText(), preserveCodes(), restoreCodes(), translateSnbtContent(), processAllFiles()
+            // I'll copy them below, adapted to use the settings checkboxes (already in DOM)
+            // Also use the i18n log function.
+
+            // ----- DOM elements for settings (already exist) -----
+            const folderInput = document.getElementById('folderInput');
+            const targetLangSelect = document.getElementById('targetLang');
+            const translateBtn = document.getElementById('translateBtn');
+            const progressFill = document.getElementById('progressFill');
+            const progressPercent = document.getElementById('progressPercent');
+            const logPanel = document.getElementById('logPanel');
+            const cacheSizeSpan = document.getElementById('cacheSize');
+            const concurrencyInput = document.getElementById('concurrency');
+            const enableCacheChk = document.getElementById('enableCache');
+            const zipPrefixInput = document.getElementById('zipPrefix');
+            const preservePathChk = document.getElementById('preservePath');
+            const skipCyrillicChk = document.getElementById('skipCyrillic');
+            const skipTechnicalIdsChk = document.getElementById('skipTechnicalIds');
+            const skipBracesChk = document.getElementById('skipBraces');
+            const preserveFormatCodesChk = document.getElementById('preserveFormatCodes');
+            const fieldTitleChk = document.getElementById('fieldTitle');
+            const fieldSubtitleChk = document.getElementById('fieldSubtitle');
+            const fieldDescriptionChk = document.getElementById('fieldDescription');
+            const fieldTaskTitleChk = document.getElementById('fieldTaskTitle');
+            const fieldDisplayNameChk = document.getElementById('fieldDisplayName');
+            const fieldLoreChk = document.getElementById('fieldLore');
+            const fieldHoverChk = document.getElementById('fieldHover');
+
+            // ----- state -----
+            let selectedFiles = [];
+            let translationCache = new Map();
+            let totalSegments = 0;
+            let translatedSegments = 0;
+            let isProcessing = false;
+
+            // ----- helper: log to console panel (with i18n awareness) -----
+            function log(message, isWarning = false) {
+                const entry = document.createElement('div');
+                entry.style.color = isWarning ? '#ffb9b9' : '#c6ecd9';
+                entry.style.padding = '2px 0';
+                entry.style.fontFamily = 'inherit';
+                entry.textContent = `> ${message}`;
+                logPanel.appendChild(entry);
+                logPanel.scrollTop = logPanel.scrollHeight;
+                if (logPanel.children.length > 40) {
+                    logPanel.removeChild(logPanel.children[0]);
+                }
+            }
+
+            // ----- condition checks based on settings -----
+            function shouldSkipText(original) {
+                if (!original || !original.trim()) return true;
+                if (skipCyrillicChk.checked && /[а-яА-ЯёЁ]/.test(original)) return true;
+                if (skipBracesChk.checked && (original.includes('{') || original.includes('}'))) return true;
+                if (skipTechnicalIdsChk.checked) {
+                    const hasSeparator = /[:/._-]/.test(original);
+                    if (hasSeparator && !original.includes(' ') && original.length < 60) return true;
+                }
+                if (original.includes('(Part of the') || original.startsWith(' 8') || original.startsWith(' 7') || original.startsWith(' e(')) {
+                    return true;
+                }
+                return false;
+            }
+
+            // ----- format codes preservation -----
+            function preserveCodes(text) {
+                const codes = [];
+                const processed = text.replace(/&([0-9a-z])/gi, (m, c) => {
+                    codes.push(c);
+                    return '^^*^^';
+                });
+                return { processed, codes };
+            }
+            function restoreCodes(translated, codes) {
+                let result = translated;
+                for (let code of codes) {
+                    result = result.replace('^^*^^', '&' + code);
+                }
+                return result;
+            }
+
+            // ----- translation function with cache -----
+            async function translateText(text, targetLang) {
+                if (!text.trim()) return text;
+                const cacheKey = `${text}|${targetLang}`;
+                if (enableCacheChk.checked && translationCache.has(cacheKey)) {
+                    return translationCache.get(cacheKey);
+                }
+
+                let processedText = text;
+                let codes = [];
+                if (preserveFormatCodesChk.checked) {
+                    const res = preserveCodes(text);
+                    processedText = res.processed;
+                    codes = res.codes;
+                }
+
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(processedText)}`;
+                try {
+                    const response = await fetch(url);
+                    const json = await response.json();
+                    let translated = json[0].map(item => item[0]).join('');
+                    if (preserveFormatCodesChk.checked) {
+                        translated = restoreCodes(translated, codes);
+                    }
+                    translated = translated.replace(/"/g, "''");
+                    if (enableCacheChk.checked) {
+                        translationCache.set(cacheKey, translated);
+                        cacheSizeSpan.textContent = translationCache.size;
+                    }
+                    return translated;
+                } catch (e) {
+                    log(`translation error: ${e.message.substring(0, 60)}`, true);
+                    return text;
+                }
+            }
+
+            // ----- core SNBT translator -----
+            async function translateSnbtContent(content, targetLang) {
+                const segments = new Map();
+                const placeholders = [];
+
+                function registerSegment(text, prefix, suffix, fullMatch) {
+                    if (shouldSkipText(text)) return null;
+                    const id = `__TR_${placeholders.length}_`;
+                    segments.set(text, id);
+                    placeholders.push({ id, original: text, prefix, suffix, fullMatch });
+                    return id;
+                }
+
+                // field toggles
+                if (fieldTitleChk.checked) {
+                    content = content.replace(/(^|\s)(title:\s*")([^"]+)(")/gm, (m, p1, p2, p3, p4) => {
+                        const id = registerSegment(p3, p1 + p2, p4, m);
+                        return id ? p1 + p2 + id + p4 : m;
+                    });
+                }
+                if (fieldSubtitleChk.checked) {
+                    content = content.replace(/(^|\s)(subtitle:\s*")([^"]+)(")/gm, (m, p1, p2, p3, p4) => {
+                        const id = registerSegment(p3, p1 + p2, p4, m);
+                        return id ? p1 + p2 + id + p4 : m;
+                    });
+                }
+                if (fieldDescriptionChk.checked) {
+                    content = content.replace(/(^|\s)(description:\s*")([^"]+)(")/gm, (m, p1, p2, p3, p4) => {
+                        const id = registerSegment(p3, p1 + p2, p4, m);
+                        return id ? p1 + p2 + id + p4 : m;
+                    });
+                    content = content.replace(/(^|\s)(description:\s*\[\s*)([\s\S]*?)(\s*\])/gm, (m, p1, p2, arrayContent, p4) => {
+                        const lines = arrayContent.split('\n').map(l => l.trim());
+                        const processedLines = lines.map(line => {
+                            if (line.startsWith('"') && line.endsWith('"')) {
+                                let inner = line.slice(1, -1);
+                                if (!shouldSkipText(inner)) {
+                                    const id = `__TR_${placeholders.length}_`;
+                                    segments.set(inner, id);
+                                    placeholders.push({ id, original: inner, prefix: '"', suffix: '"', fullMatch: inner });
+                                    return `"${id}"`;
+                                }
+                            }
+                            return line;
+                        });
+                        return p1 + p2 + '\n    ' + processedLines.join('\n    ') + '\n' + p4;
+                    });
+                }
+                if (fieldTaskTitleChk.checked) {
+                    content = content.replace(/(tasks:\s*\[[^\]]*?title:\s*")([^"]+)(")/gm, (m, p1, p2, p3) => {
+                        if (skipTechnicalIdsChk.checked && (p2.includes(':') || p2.includes('/')) && !p2.includes(' ')) return m;
+                        const id = registerSegment(p2, p1, p3, m);
+                        return id ? p1 + id + p3 : m;
+                    });
+                }
+                if (fieldDisplayNameChk.checked) {
+                    content = content.replace(/(display:\s*\{[^}]*?Name:\s*")([^"]+)(")/gm, (m, p1, p2, p3) => {
+                        if (!p2.includes(' ') || p2.startsWith('{')) return m;
+                        const id = registerSegment(p2, p1, p3, m);
+                        return id ? p1 + id + p3 : m;
+                    });
+                }
+                if (fieldLoreChk.checked) {
+                    content = content.replace(/(Lore:\s*\[)([^\]]+)(\])/gm, (m, p1, loreBlock, p3) => {
+                        const items = loreBlock.split(',').map(s => s.trim());
+                        const newItems = items.map(item => {
+                            if (item.startsWith('"') && item.endsWith('"')) {
+                                let inner = item.slice(1, -1);
+                                if (!shouldSkipText(inner)) {
+                                    const id = `__TR_${placeholders.length}_`;
+                                    segments.set(inner, id);
+                                    placeholders.push({ id, original: inner, prefix: '"', suffix: '"', fullMatch: inner });
+                                    return `"${id}"`;
+                                }
+                            }
+                            return item;
+                        });
+                        return p1 + newItems.join(', ') + p3;
+                    });
+                }
+                if (fieldHoverChk.checked) {
+                    content = content.replace(/(hover:\s*\[[^\]]*?")([^"]*)("[^\]]*\])/gm, (m, p1, p2, p3) => {
+                        const id = registerSegment(p2, p1, p3, m);
+                        return id ? p1 + id + p3 : m;
+                    });
+                }
+
+                const uniqueTexts = Array.from(segments.keys());
+                totalSegments += uniqueTexts.length;
+                updateCounters();
+
+                if (uniqueTexts.length === 0) return content;
+
+                log(`⏳ extracting ${uniqueTexts.length} unique text segments...`);
+
+                const concurrency = parseInt(concurrencyInput.value, 10) || 5;
+                const results = [];
+                for (let i = 0; i < uniqueTexts.length; i += concurrency) {
+                    const batch = uniqueTexts.slice(i, i + concurrency);
+                    const batchPromises = batch.map(async (text) => {
+                        const translated = await translateText(text, targetLang);
+                        translatedSegments++;
+                        updateCounters();
+                        return { text, translated };
+                    });
+                    const batchResults = await Promise.all(batchPromises);
+                    results.push(...batchResults);
+                }
+
+                const translationMap = new Map();
+                results.forEach(({ text, translated }) => {
+                    const id = segments.get(text);
+                    translationMap.set(id, translated);
+                });
+
+                placeholders.forEach(ph => {
+                    const translated = translationMap.get(ph.id) || ph.original;
+                    const escapedId = ph.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const regex = new RegExp(escapedId, 'g');
+                    content = content.replace(regex, translated);
+                });
+
+                return content;
+            }
+
+            function updateCounters() {
+                const t = translations[currentLang];
+                const fileLabel = t ? t.fileCount.split(':')[0] : '📄 files';
+                const segLabel = t ? t.segmentCount.split(':')[0] : '💬 segments';
+                fileCountSpan.textContent = `${fileLabel}: ${selectedFiles.length}`;
+                segmentCountSpan.textContent = `${segLabel}: ${translatedSegments} / ${totalSegments}`;
+                cacheSizeSpan.textContent = translationCache.size;
+            }
+
+            // ----- process all files -----
+            async function processAllFiles() {
+                if (selectedFiles.length === 0) {
+                    log(translations[currentLang]?.noFolder || '❌ no .snbt files selected.', true);
+                    return;
+                }
+
+                isProcessing = true;
+                translateBtn.disabled = true;
+                const btnTxt = document.getElementById('btn-text');
+                btnTxt.textContent = translations[currentLang]?.btnText.replace('TRANSLATE', '⏳') || '⏳ TRANSLATING...';
+
+                if (!enableCacheChk.checked) {
+                    translationCache.clear();
+                    cacheSizeSpan.textContent = 0;
+                }
+                totalSegments = 0;
+                translatedSegments = 0;
+                updateCounters();
+
+                const targetLang = targetLangSelect.value;
+                log(`🎯 target language: ${targetLang}`);
+                log(`📁 processing ${selectedFiles.length} .snbt files ...`);
+
+                const zip = new JSZip();
+                let successCount = 0;
+                let errorCount = 0;
+
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    try {
+                        const content = await file.text();
+                        log(`⟳ translating: ${file.webkitRelativePath || file.name}`);
+                        const translated = await translateSnbtContent(content, targetLang);
+
+                        let outPath = file.webkitRelativePath || file.name;
+                        if (preservePathChk.checked) {
+                            outPath = outPath.replace('chapters', 'chapters-translate');
+                        } else {
+                            outPath = 'translated/' + outPath;
+                        }
+                        zip.file(outPath, translated);
+                        successCount++;
+
+                        const percent = (i+1)/selectedFiles.length * 100;
+                        progressFill.style.width = `${percent}%`;
+                        progressPercent.textContent = `${Math.round(percent)}%`;
+                        fileCountSpan.textContent = `${translations[currentLang]?.fileCount.split(':')[0] || '📄 files'}: ${i+1}/${selectedFiles.length}`;
+                        log(`✅ added: ${outPath}`);
+                    } catch (err) {
+                        log(`❌ error ${file.name}: ${err.message}`, true);
+                        errorCount++;
+                    }
+                }
+
+                log(`💾 generating zip ...`);
+                const zipName = `${zipPrefixInput.value || 'ftb-quests'}-${targetLang}.zip`;
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                saveAs(zipBlob, zipName);
+                log(`🎉 done! translated ${successCount} files, errors: ${errorCount}. Downloaded as ${zipName}`);
+
+                isProcessing = false;
+                translateBtn.disabled = false;
+                document.getElementById('btn-text').textContent = translations[currentLang]?.btnText || 'TRANSLATE AND DOWNLOAD ZIP';
+            }
+
+            // ----- folder selection -----
+            folderInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files);
+                selectedFiles = files.filter(f => f.name.toLowerCase().endsWith('.snbt'));
+                const t = translations[currentLang];
+                if (selectedFiles.length === 0) {
+                    fileListDiv.innerHTML = t ? t.noFolder : '📁 no folder selected';
+                } else {
+                    const list = selectedFiles.map(f => `📄 ${f.webkitRelativePath || f.name}`).join('<br>');
+                    fileListDiv.innerHTML = `📁 <strong>${selectedFiles.length} .snbt files</strong><br>${list}`;
+                }
+                updateCounters();
+                log(`📎 selected ${selectedFiles.length} .snbt files.`);
+            });
+
+            // ----- translate button -----
+            translateBtn.addEventListener('click', () => {
+                if (isProcessing) return;
+                processAllFiles();
+            });
+
+            // ----- clear log -----
+            document.getElementById('clearLog').addEventListener('click', (e) => {
+                e.preventDefault();
+                logPanel.innerHTML = '';
+                const t = translations[currentLang];
+                if (t) log(t.logReady);
+            });
+
+            // ----- initial language and log -----
+            applyLanguage('en'); // default english
+            log('✅ FTB Quest Translator – multilingual interface + instructions');
+        })();
+    </script>
+</body>
+</html>
